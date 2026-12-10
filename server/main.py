@@ -1,0 +1,131 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from server.config import ROOT_DIR, get_settings
+from server.errors import ServiceError
+from server.models import HealthResponse, SummaryRequest, SummaryResponse, TranscriptResult, VideoMetadata
+from server.services.ai import generate_poster
+from server.services.youtube import get_thumbnail, get_transcript, get_video_metadata
+
+settings = get_settings()
+logger = logging.getLogger(__name__)
+DIST_DIR = ROOT_DIR / "web" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    timeout = httpx.Timeout(settings.request_timeout_seconds)
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        follow_redirects=False,
+        headers={"User-Agent": "YT2Poster/2.0"},
+    ) as client:
+        app.state.http = client
+        yield
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version="2.0.0",
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return response
+
+
+@app.exception_handler(ServiceError)
+async def service_error_handler(_: Request, exc: ServiceError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_: Request, __: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "VALIDATION_ERROR", "message": "请求内容不完整或格式不正确。"}},
+    )
+
+
+@app.get("/api/v1/health", response_model=HealthResponse, tags=["system"])
+async def health() -> HealthResponse:
+    return HealthResponse(ai_configured=bool(settings.dashscope_api_key), model=settings.dashscope_model)
+
+
+@app.get("/api/v1/videos/metadata", response_model=VideoMetadata, tags=["video"])
+async def video_metadata(request: Request, url: str = Query(min_length=5, max_length=2000)) -> VideoMetadata:
+    return await get_video_metadata(
+        request.app.state.http,
+        url,
+        settings.youtube_api_key,
+        settings.public_base_path,
+    )
+
+
+@app.get("/api/v1/videos/transcript", response_model=TranscriptResult, tags=["video"])
+async def video_transcript(url: str = Query(min_length=5, max_length=2000)) -> TranscriptResult:
+    return await asyncio.to_thread(get_transcript, url, settings.max_transcript_chars)
+
+
+@app.get("/api/v1/videos/{video_id}/thumbnail", tags=["video"])
+async def video_thumbnail(request: Request, video_id: str) -> Response:
+    content, content_type = await get_thumbnail(request.app.state.http, video_id)
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.post("/api/v1/posters", response_model=SummaryResponse, tags=["poster"])
+async def create_poster(request: Request, payload: SummaryRequest) -> SummaryResponse:
+    return await generate_poster(request.app.state.http, payload, settings)
+
+
+if (DIST_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def serve_frontend(full_path: str):
+    if not DIST_DIR.is_dir():
+        return JSONResponse(
+            status_code=503,
+            content={"error": {"code": "FRONTEND_NOT_BUILT", "message": "前端尚未构建，请先运行 npm run build。"}},
+        )
+    if full_path.startswith("api/"):
+        return JSONResponse(
+            status_code=404,
+            content={"error": {"code": "NOT_FOUND", "message": "接口不存在。"}},
+        )
+    candidate = (DIST_DIR / full_path).resolve()
+    if candidate.is_relative_to(DIST_DIR) and candidate.is_file():
+        return FileResponse(candidate)
+    return FileResponse(DIST_DIR / "index.html")

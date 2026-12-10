@@ -9,10 +9,15 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# IDE配置
+# Frontend
+node_modules/
+web/dist/
+
+# IDE
 .vscode/
 .idea/
 
-# 系统文件
+# Logs and system files
+*.log
 .DS_Store
 Thumbs.db

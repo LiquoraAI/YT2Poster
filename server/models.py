@@ -1,0 +1,60 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field, HttpUrl
+
+
+SummaryStyle = Literal["social", "tech"]
+OutputLanguage = Literal["zh", "en"]
+
+
+class VideoMetadata(BaseModel):
+    video_id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
+    title: str = Field(min_length=1, max_length=500)
+    channel_title: str = Field(min_length=1, max_length=300)
+    channel_url: HttpUrl | None = None
+    thumbnail_url: str
+    published_at: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class TranscriptResult(BaseModel):
+    video_id: str
+    text: str = Field(min_length=1)
+    language_code: str
+    is_generated: bool
+    character_count: int
+
+
+class PosterSection(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class PosterContent(BaseModel):
+    headline: str = Field(min_length=1, max_length=240)
+    summary: str = Field(min_length=1, max_length=5000)
+    sections: list[PosterSection] = Field(min_length=3, max_length=8)
+
+
+class SummaryRequest(BaseModel):
+    video: VideoMetadata
+    transcript: str = Field(min_length=1, max_length=500_000)
+    style: SummaryStyle = "social"
+    language: OutputLanguage = "zh"
+
+
+class UsageStats(BaseModel):
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class SummaryResponse(BaseModel):
+    content: PosterContent
+    model: str
+    usage: UsageStats
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    ai_configured: bool
+    model: str

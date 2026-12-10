@@ -1,85 +1,111 @@
-![image](https://github.com/user-attachments/assets/99ff9845-704e-4787-94bc-2079ce78902c)
+# YT2Poster 2.0
 
+将 YouTube 视频转化为可编辑、可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
 
+## 功能
 
-# 🎬 YT2Poster 使用指南
+- 支持 watch、youtu.be、Shorts、Embed 和 Live 链接
+- 自动读取标题、频道与封面，可选通过 YouTube Data API 补充发布时间
+- 自动选择多语言人工字幕或自动字幕，支持手动粘贴转录文本
+- 长字幕分段提炼后汇总，不静默截断
+- Qwen 3.8 Flash 结构化 JSON 输出，支持社媒故事与技术笔记
+- 中文或英文输出，标题、摘要和段落均可直接编辑
+- 杂志、暖纸、暗夜三套主题，2 倍分辨率 PNG 导出
+- API Key 仅保存在服务端，视频封面通过同源代理加载
+- 统一 `/yt/` 部署路径、受控错误响应和 AI 接口 Nginx 限流
 
-## 🌟 简介
-YT2Poster 是一款基于 AI 的 YouTube 视频摘要工具，支持从视频链接中自动提取字幕与上传时间，并调用 DeepSeek 大模型生成结构化中文摘要与精彩故事内容，最终一键导出为可分享的精美内容海报。
+## 技术结构
 
----
-
-## 🚀 功能特点
-- ✅ 自动提取 YouTube 视频标题与封面图
-- ✅ 自动获取字幕与视频上传时间（使用 Google API）
-- ✅ 支持 DeepSeek API 生成中文摘要与五段故事内容
-- ✅ 美观地渲染为 Tailwind 风格海报，可导出为 PNG
-- ✅ 支持用户编辑标题、摘要、故事内容
-
----
-
-## 🔧 使用前准备
-1. 确保PC可以访问Youtube，并且准备好 YouTube 视频链接（如：https://youtu.be/abc12345678）
-2. 申请 [DeepSeek API Key](https://platform.deepseek.com/)
-3. （可选）申请 Google YouTube Data API Key，用于获取上传时间
-
----
-
-## 📦 文件结构说明
-
-```
-YT2Poster/
-├── start_server.bat               ← Windows 用户双击启动后端服务
-├── .env.template                  ← 示例 Google API Key 文件
-├── requirements.txt               ← Python 依赖列表
-├── README_使用说明.txt            ← 本使用文档
-├── server/
-│   └── transcript_server.py       ← Flask 后端服务
-└── web/
-    ├── index.html                 ← 主界面（打开即可使用）
-    └── banner.jpg                 ← 顶部横幅图
+```text
+server/
+  main.py                 FastAPI 入口、API 路由与静态页面服务
+  config.py               服务端环境配置
+  models.py               Pydantic 请求与响应模型
+  services/youtube.py     视频信息、字幕与封面
+  services/ai.py          长文本处理与 Qwen 结构化生成
+web/
+  src/                    React + TypeScript 单页应用
+  vite.config.ts          /yt/ 基础路径与开发代理
+deploy/
+  nginx-yt.conf           go.liquora.ai/yt 反向代理与限流
+  yt2poster.service       Linux systemd 服务
 ```
 
----
+## 本地运行
 
-## 🛠️ 安装与运行步骤
+要求 Python 3.10+、Node.js 20+ 和 npm。
 
-### 第一步：安装 Python 环境
-- 安装 [Python 3.10+](https://www.python.org/)
-- 可使用 Portable Python，无需管理员权限
+1. 创建配置文件：
 
-### 第二步：将整个zip目录copy到本地，或者从Github clone下来。
-zip下载地址：https://github.com/KaytuneAI/YT2Poster/archive/refs/heads/main.zip
+   ```bash
+   cp .env.example .env
+   ```
 
-### 第三步：启动本地服务
-- Windows 用户：双击运行 `start_server.bat`
+2. 在 `.env` 填入 `DASHSCOPE_API_KEY`。不要将该文件提交到 Git。
 
-### 第四步：使用页面功能
-- 进入http://127.0.0.1:5000/ 主页（推荐用 Chrome 浏览器）
-- 按照界面步骤：
-  1. 输入视频链接，点击“提取视频封面图和 Title”
-  2. 点击“自动获取字幕与上传时间”
-  3. 点击“生成摘要与故事”
-  4. 点击“导出海报”保存为 PNG 图片
+3. macOS / Linux：
 
-可选：填写 Google API Key（主要为了获得视频上传时间，https://console.cloud.google.com/）
-- 编辑 `.env` 文件，填入你的 Key：
-  YOUTUBE_API_KEY=你的key
----
+   ```bash
+   chmod +x start_server.sh
+   ./start_server.sh
+   ```
 
----
+   Windows：双击 `start_server.bat`。
 
-## ⚠️ 注意事项
+4. 打开 <http://127.0.0.1:5173/yt/>。
 
-- 所有处理逻辑均在本地执行，不上传任何用户数据
-- DeepSeek API Key 和 Google API Key 均不会被发送至服务器
-- 本工具仅用于学习与研究，生成内容不得用于商业用途
-- 原视频及转录内容版权归 YouTube 原创作者所有
+也可以手动运行：
 
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn server.main:app --reload --port 8765
 
-## 📮 技术支持
+cd web
+npm install
+npm run dev
+```
 
-如有问题或建议欢迎联系：
+## 配置
 
-- 📧 邮箱：geospecial@gmail.com
-- 🧑‍💻 开发者：Kaytune k.AI
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `DASHSCOPE_API_KEY` | 无 | 阿里云百炼 Token Plan 密钥，必填 |
+| `DASHSCOPE_BASE_URL` | 北京 Token Plan OpenAI 兼容端点 | 模型接口 |
+| `DASHSCOPE_MODEL` | `qwen3.8-flash` | 生成模型 |
+| `YOUTUBE_API_KEY` | 空 | 可选，获取视频发布时间 |
+| `PUBLIC_BASE_PATH` | `/yt` | 前端和 API 公共路径 |
+| `ALLOWED_ORIGINS` | 生产域名与本地 Vite | CORS 来源 |
+| `MAX_TRANSCRIPT_CHARS` | `160000` | 单次最大字幕长度 |
+
+默认模型端点：
+
+```text
+https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+```
+
+## 生产部署
+
+应用目标是 `https://go.liquora.ai/yt/`。
+
+1. 将项目放在 `/opt/yt2poster`，创建 `.env` 并配置生产密钥。
+2. 安装后端依赖并构建前端：
+
+   ```bash
+   python3.12 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   cd web && npm ci && npm run build
+   ```
+
+3. 按实际服务器用户、目录和现有 HTTPS 配置调整 `deploy/yt2poster.service` 与 `deploy/nginx-yt.conf`。
+4. 启动 `yt2poster.service`，将 Nginx 的 `limit_req_zone` 放到 `http` 上下文，并把两个 `location` 和重定向规则合并到现有 `go.liquora.ai` HTTPS server。不要新建重复 server 或覆盖现有证书配置。
+5. 执行 `nginx -t` 后再 reload，并验证页面、静态资源、健康接口、字幕和 AI 生成。
+
+健康检查：`GET /yt/api/v1/health`。API 文档：`/yt/api/docs`。
+
+## 注意
+
+- 字幕获取依赖 YouTube 的可访问性与服务器网络；受到限制时可使用手动文本模式。
+- 视频字幕会发送到阿里云百炼，请仅处理有权使用的视频，并遵守原视频版权及模型服务条款。
+- AI 生成内容可能有误，海报保留原视频链接，发布前应人工核对。
