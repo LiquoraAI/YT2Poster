@@ -255,7 +255,7 @@ function App() {
           <a href="https://go.liquora.ai/">投资大师</a>
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.10</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.11</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
           {health === null ? "正在连接服务" : health.ai_configured ? health.model : "AI 等待配置"}
@@ -354,7 +354,8 @@ function App() {
           <section ref={previewRef} className="preview-panel" aria-label="海报工作区">
             <div className="preview-toolbar">
               <div className="preview-title"><ImageIcon size={17} /><span>海报预览</span></div>
-              {content && (
+              {busy && <span className="preview-progress" role="status">{phaseCopy[phase]}</span>}
+              {!busy && content && (
                 <div className="preview-actions">
                   <button onClick={() => void copyPoster()} title="复制文案"><Copy size={16} /><span>复制</span></button>
                   <button className="export-button" onClick={() => void exportPoster()} disabled={exporting} aria-label={exporting ? "导出中" : "导出 PNG"}>
@@ -365,7 +366,19 @@ function App() {
               )}
             </div>
 
-            {currentPoster ? (
+            {busy ? (
+              <div className="poster-canvas poster-loading" aria-hidden="true">
+                <div className="poster-skeleton">
+                  <div className="poster-skeleton-header"><i /><i /></div>
+                  <div className="poster-skeleton-cover" />
+                  <div className="poster-skeleton-body">
+                    <div className="poster-skeleton-title" />
+                    <div className="poster-skeleton-meta" />
+                    <div className="poster-skeleton-summary"><i /><i /><i /></div>
+                  </div>
+                </div>
+              </div>
+            ) : currentPoster ? (
               <>
                 <div className="theme-bar">
                   <span><Palette size={15} /> 海报主题</span>

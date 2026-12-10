@@ -21,7 +21,7 @@ from server.services.youtube import get_thumbnail, get_transcript, get_video_met
 settings = get_settings()
 logger = logging.getLogger(__name__)
 DIST_DIR = ROOT_DIR / "web" / "dist"
-VERSION = "2.0.10"
+VERSION = "2.0.11"
 
 
 async def prune_local_artifacts(store: ArtifactStore) -> None:

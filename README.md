@@ -1,4 +1,4 @@
-# YT2Poster 2.0.10
+# YT2Poster 2.0.11
 
 将 YouTube 视频转化为可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
 
