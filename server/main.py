@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 import httpx
@@ -10,32 +10,53 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from server.artifact_routes import history_owner, router as artifact_router
 from server.config import ROOT_DIR, get_settings
 from server.errors import ServiceError
-from server.models import HealthResponse, SummaryRequest, SummaryResponse, TranscriptResult, VideoMetadata
+from server.models import HealthResponse, PosterResult, SummaryRequest, TranscriptResult, VideoMetadata
 from server.services.ai import generate_poster
+from server.services.artifacts import ArtifactStore
 from server.services.youtube import get_thumbnail, get_transcript, get_video_metadata
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
 DIST_DIR = ROOT_DIR / "web" / "dist"
+VERSION = "2.0.10"
+
+
+async def prune_local_artifacts(store: ArtifactStore) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(store.sweep_local)
+        except OSError:
+            logger.warning("Local artifact cleanup did not complete")
+        await asyncio.sleep(3600)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    store = ArtifactStore(settings)
+    app.state.artifacts = store
     timeout = httpx.Timeout(settings.request_timeout_seconds)
     async with httpx.AsyncClient(
         timeout=timeout,
         follow_redirects=False,
-        headers={"User-Agent": "YT2Poster/2.0"},
+        headers={"User-Agent": f"YT2Poster/{VERSION}"},
     ) as client:
         app.state.http = client
-        yield
+        cleanup = asyncio.create_task(prune_local_artifacts(store)) if store.mode == "local" else None
+        try:
+            yield
+        finally:
+            if cleanup is not None:
+                cleanup.cancel()
+                with suppress(asyncio.CancelledError):
+                    await cleanup
 
 
 app = FastAPI(
     title=settings.app_name,
-    version="2.0.0",
+    version=VERSION,
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
@@ -44,9 +65,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Content-Type"],
 )
+app.include_router(artifact_router)
 
 
 @app.middleware("http")
@@ -55,6 +77,8 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    if request.url.path.startswith("/api/v1/artifacts") or request.url.path == "/api/v1/posters":
+        response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
@@ -104,9 +128,17 @@ async def video_thumbnail(request: Request, video_id: str) -> Response:
     )
 
 
-@app.post("/api/v1/posters", response_model=SummaryResponse, tags=["poster"])
-async def create_poster(request: Request, payload: SummaryRequest) -> SummaryResponse:
-    return await generate_poster(request.app.state.http, payload, settings)
+@app.post("/api/v1/posters", response_model=PosterResult, tags=["poster"])
+async def create_poster(request: Request, response: Response, payload: SummaryRequest) -> PosterResult:
+    result = await generate_poster(request.app.state.http, payload, settings)
+    owner = history_owner(request, response)
+    try:
+        artifact = await asyncio.to_thread(
+            request.app.state.artifacts.save, owner, payload, result, settings.public_base_path,
+        )
+    except ServiceError:
+        artifact = None
+    return PosterResult(content=result.content, model=result.model, usage=result.usage, artifact=artifact)
 
 
 if (DIST_DIR / "assets").is_dir():

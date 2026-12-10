@@ -1,7 +1,10 @@
 import type {
+  ArtifactPage,
+  ArtifactRecord,
   HealthResponse,
   OutputLanguage,
   PosterContent,
+  PosterTheme,
   SummaryResponse,
   SummaryStyle,
   TranscriptResult,
@@ -43,11 +46,32 @@ export function createPoster(
   transcript: string,
   style: SummaryStyle,
   language: OutputLanguage,
+  theme: PosterTheme,
 ): Promise<SummaryResponse> {
   return request<SummaryResponse>("/posters", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ video, transcript, style, language }),
+    body: JSON.stringify({ video, transcript, style, language, theme }),
+  });
+}
+
+let initialHistory: Promise<ArtifactPage> | undefined;
+
+export function getArtifacts(cursor?: string): Promise<ArtifactPage> {
+  if (cursor) return request(`/artifacts?cursor=${encodeURIComponent(cursor)}`);
+  initialHistory ??= request<ArtifactPage>("/artifacts").finally(() => { initialHistory = undefined; });
+  return initialHistory;
+}
+
+export function getArtifact(id: string): Promise<ArtifactRecord> {
+  return request(`/artifacts/${encodeURIComponent(id)}`);
+}
+
+export async function saveArtifactImage(id: string, image: Blob): Promise<void> {
+  await request(`/artifacts/${encodeURIComponent(id)}/image`, {
+    method: "PUT",
+    headers: { "Content-Type": "image/png" },
+    body: image,
   });
 }
 

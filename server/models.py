@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, HttpUrl
@@ -5,6 +6,7 @@ from pydantic import BaseModel, Field, HttpUrl
 
 SummaryStyle = Literal["social", "tech"]
 OutputLanguage = Literal["zh", "en"]
+PosterTheme = Literal["tech", "botanical", "leather", "satin"]
 
 
 class VideoMetadata(BaseModel):
@@ -33,7 +35,7 @@ class PosterSection(BaseModel):
 class PosterContent(BaseModel):
     headline: str = Field(min_length=1, max_length=240)
     summary: str = Field(min_length=1, max_length=5000)
-    sections: list[PosterSection] = Field(min_length=3, max_length=8)
+    sections: list[PosterSection] = Field(min_length=1)
 
 
 class SummaryRequest(BaseModel):
@@ -41,6 +43,7 @@ class SummaryRequest(BaseModel):
     transcript: str = Field(min_length=1, max_length=500_000)
     style: SummaryStyle = "social"
     language: OutputLanguage = "zh"
+    theme: PosterTheme = "tech"
 
 
 class UsageStats(BaseModel):
@@ -52,6 +55,35 @@ class SummaryResponse(BaseModel):
     content: PosterContent
     model: str
     usage: UsageStats
+
+
+class ArtifactRecord(BaseModel):
+    id: str
+    created_at: datetime
+    video: VideoMetadata
+    content: PosterContent
+    model: str
+    style: SummaryStyle
+    language: OutputLanguage
+    theme: PosterTheme
+
+
+class ArtifactSummary(BaseModel):
+    id: str
+    created_at: datetime
+    headline: str
+    thumbnail_url: str
+    video_title: str
+
+
+class ArtifactPage(BaseModel):
+    items: list[ArtifactSummary]
+    next_cursor: str | None = None
+    storage: Literal["local", "tos"]
+
+
+class PosterResult(SummaryResponse):
+    artifact: ArtifactSummary | None = None
 
 
 class HealthResponse(BaseModel):

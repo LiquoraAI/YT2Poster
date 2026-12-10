@@ -1,16 +1,19 @@
-# YT2Poster 2.0
+# YT2Poster 2.0.10
 
-将 YouTube 视频转化为可编辑、可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
+将 YouTube 视频转化为可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
 
 ## 功能
 
 - 支持 watch、youtu.be、Shorts、Embed 和 Live 链接
-- 自动读取标题、频道与封面，可选通过 YouTube Data API 补充发布时间
-- 自动选择多语言人工字幕或自动字幕，支持手动粘贴转录文本
+- 自动读取标题、频道、封面与发布日期，海报按北京时间显示到日
+- 自动获取视频字幕并选择可用的语言和字幕轨道
 - 长字幕分段提炼后汇总，不静默截断
-- Qwen 3.8 Flash 结构化 JSON 输出，支持社媒故事与技术笔记
-- 中文或英文输出，标题、摘要和段落均可直接编辑
-- 杂志、暖纸、暗夜三套主题，2 倍分辨率 PNG 导出
+- 社媒故事与技术笔记均按视频顺序重述独立故事或话题，中文摘要约 55–70 字，正文每段通常为 120–145 字
+- 社媒故事从字幕中的具体场景、动作和反差切入，用自然的语言重述视频内容
+- Qwen 3.8 Flash 结构化 JSON 输出
+- 中文或英文输出，支持复制海报文案
+- 科技蓝、草本绿、皮革棕和云缎灰四套 Liquora Chatbot 色系，2 倍分辨率 PNG 导出
+- 历史海报按浏览器暂存 7 天，支持重新打开和下载，可将内容和 PNG 保存到火山引擎 TOS
 - API Key 仅保存在服务端，视频封面通过同源代理加载
 - 统一 `/yt/` 部署路径、受控错误响应和 AI 接口 Nginx 限流
 
@@ -74,7 +77,12 @@ npm run dev
 | `DASHSCOPE_API_KEY` | 无 | 阿里云百炼 Token Plan 密钥，必填 |
 | `DASHSCOPE_BASE_URL` | 北京 Token Plan OpenAI 兼容端点 | 模型接口 |
 | `DASHSCOPE_MODEL` | `qwen3.8-flash` | 生成模型 |
-| `YOUTUBE_API_KEY` | 空 | 可选，获取视频发布时间 |
+| `YOUTUBE_API_KEY` | 空 | 可选，优先通过 YouTube Data API 获取发布日期 |
+| `ARTIFACT_STORAGE` | `local` | 历史存储后端，可用 `local` 或 `tos` |
+| `ARTIFACT_LOCAL_DIR` | 项目内 `.artifacts` | 本地暂存目录 |
+| `TOS_ENDPOINT`、`TOS_REGION`、`TOS_BUCKET` | 空 | TOS 服务地址、地域和用于暂存的私有桶 |
+| `TOS_ACCESS_KEY_ID`、`TOS_SECRET_ACCESS_KEY` | 空 | 服务端 TOS 凭据 |
+| `TOS_ARTIFACT_PREFIX` | `yt2poster` | 海报历史使用的独立对象前缀 |
 | `PUBLIC_BASE_PATH` | `/yt` | 前端和 API 公共路径 |
 | `ALLOWED_ORIGINS` | 生产域名与本地 Vite | CORS 来源 |
 | `MAX_TRANSCRIPT_CHARS` | `160000` | 单次最大字幕长度 |
@@ -89,7 +97,7 @@ https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 
 应用目标是 `https://go.liquora.ai/yt/`。
 
-1. 将项目放在 `/opt/yt2poster`，创建 `.env` 并配置生产密钥。
+1. 将项目放在 `/opt/yt2poster`，创建 `.env` 并配置生产密钥。设置 `ARTIFACT_STORAGE=tos` 和上述 TOS 参数，凭据需能列出前缀并写入、读取该前缀的私有对象。
 2. 安装后端依赖并构建前端：
 
    ```bash
@@ -98,7 +106,7 @@ https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
    cd web && npm ci && npm run build
    ```
 
-3. 按实际服务器用户、目录和现有 HTTPS 配置调整 `deploy/yt2poster.service` 与 `deploy/nginx-yt.conf`。
+3. 按实际服务器用户、目录和现有 HTTPS 配置调整 `deploy/yt2poster.service` 与 `deploy/nginx-yt.conf`。保留 `/yt/api/v1/artifacts/…/image` 的 20 MiB PNG 上传限额。
 4. 启动 `yt2poster.service`，将 Nginx 的 `limit_req_zone` 放到 `http` 上下文，并把两个 `location` 和重定向规则合并到现有 `go.liquora.ai` HTTPS server。不要新建重复 server 或覆盖现有证书配置。
 5. 执行 `nginx -t` 后再 reload，并验证页面、静态资源、健康接口、字幕和 AI 生成。
 
@@ -106,6 +114,7 @@ https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 
 ## 注意
 
-- 字幕获取依赖 YouTube 的可访问性与服务器网络；受到限制时可使用手动文本模式。
+- 自动获取公开字幕不需要 Google API Key。字幕获取依赖视频是否提供字幕以及服务器能否访问 YouTube。
+- 历史归属取决于当前浏览器的 Cookie。每张海报从生成起满 7 天即停止访问，TOS 随后的过期任务会删除对象。清除 Cookie 后无法再访问原历史。
 - 视频字幕会发送到阿里云百炼，请仅处理有权使用的视频，并遵守原视频版权及模型服务条款。
 - AI 生成内容可能有误，海报保留原视频链接，发布前应人工核对。

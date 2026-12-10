@@ -1,6 +1,6 @@
 export type SummaryStyle = "social" | "tech";
 export type OutputLanguage = "zh" | "en";
-export type PosterTheme = "editorial" | "paper" | "midnight";
+export type PosterTheme = "tech" | "botanical" | "leather" | "satin";
 
 export interface VideoMetadata {
   video_id: string;
@@ -38,6 +38,31 @@ export interface SummaryResponse {
     input_tokens: number;
     output_tokens: number;
   };
+  artifact: ArtifactSummary | null;
+}
+
+export interface ArtifactSummary {
+  id: string;
+  created_at: string;
+  headline: string;
+  thumbnail_url: string;
+  video_title: string;
+}
+
+export interface ArtifactRecord {
+  id: string;
+  video: VideoMetadata;
+  content: PosterContent;
+  model: string;
+  style: SummaryStyle;
+  language: OutputLanguage;
+  theme: PosterTheme;
+}
+
+export interface ArtifactPage {
+  items: ArtifactSummary[];
+  next_cursor: string | null;
+  storage: "local" | "tos";
 }
 
 export interface HealthResponse {

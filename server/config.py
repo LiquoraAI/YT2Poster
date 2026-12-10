@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -18,6 +19,14 @@ class Settings(BaseSettings):
     )
     dashscope_model: str = "qwen3.8-flash"
     youtube_api_key: str = ""
+    artifact_storage: Literal["local", "tos"] = "local"
+    artifact_local_dir: Path = ROOT_DIR / ".artifacts"
+    tos_endpoint: str = ""
+    tos_region: str = ""
+    tos_bucket: str = ""
+    tos_access_key_id: str = ""
+    tos_secret_access_key: str = ""
+    tos_artifact_prefix: str = "yt2poster"
 
     request_timeout_seconds: float = 30.0
     ai_timeout_seconds: float = 180.0
