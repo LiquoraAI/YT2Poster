@@ -14,7 +14,7 @@ from server.artifact_routes import history_owner, router as artifact_router
 from server.config import ROOT_DIR, get_settings
 from server.errors import ServiceError
 from server.models import HealthResponse, PosterResult, SummaryRequest, TranscriptResult, VideoMetadata
-from server.services.ai import available_models, generate_poster
+from server.services.ai import POSTER_MODEL, generate_poster
 from server.services.artifacts import ArtifactStore
 from server.services.transcript_cache import TranscriptCache
 from server.services.youtube import get_thumbnail, get_transcript, get_video_metadata
@@ -23,7 +23,7 @@ settings = get_settings()
 transcript_cache = TranscriptCache(settings.transcript_cache_dir)
 logger = logging.getLogger(__name__)
 DIST_DIR = ROOT_DIR / "web" / "dist"
-VERSION = "2.0.15"
+VERSION = "2.0.16"
 
 
 async def prune_local_artifacts(store: ArtifactStore) -> None:
@@ -104,8 +104,8 @@ async def validation_error_handler(_: Request, __: RequestValidationError) -> JS
 async def health() -> HealthResponse:
     return HealthResponse(
         ai_configured=bool(settings.dashscope_api_key),
-        model=settings.dashscope_model,
-        available_models=available_models(settings.dashscope_model),
+        model=POSTER_MODEL,
+        available_models=[POSTER_MODEL],
     )
 
 

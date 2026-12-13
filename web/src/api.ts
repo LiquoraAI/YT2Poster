@@ -47,12 +47,11 @@ export function createPoster(
   style: SummaryStyle,
   language: OutputLanguage,
   theme: PosterTheme,
-  model?: string,
 ): Promise<SummaryResponse> {
   return request<SummaryResponse>("/posters", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ video, transcript, style, language, theme, model }),
+    body: JSON.stringify({ video, transcript, style, language, theme }),
   });
 }
 

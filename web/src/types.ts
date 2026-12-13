@@ -69,5 +69,4 @@ export interface HealthResponse {
   status: "ok";
   ai_configured: boolean;
   model: string;
-  available_models?: string[];
 }

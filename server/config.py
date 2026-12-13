@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     dashscope_base_url: str = (
         "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
     )
-    dashscope_model: str = "qwen3.8-flash"
     youtube_api_key: str = ""
     transcript_cache_dir: Path = ROOT_DIR / ".transcript-cache"
     artifact_storage: Literal["local", "tos"] = "local"

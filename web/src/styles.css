@@ -98,29 +98,6 @@ main { width: min(1440px, calc(100% - 48px)); margin: 0 auto; }
 .segmented-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f0f2ed; border-radius: 9px; padding: 4px; }
 .segmented-control button { border: 0; background: transparent; border-radius: 7px; padding: 9px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; cursor: pointer; color: #707a71; }
 .segmented-control button.active { color: var(--ink); background: #fff; box-shadow: 0 2px 8px rgba(31, 43, 35, .08); font-weight: 600; }
-.model-control { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-.model-control .field-label { margin: 0; flex-shrink: 0; }
-.model-picker { position: relative; min-width: 0; }
-.model-trigger, .model-options button {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
-  min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px;
-  font-size: 12px; font-weight: 600; text-align: left; color: #415140; cursor: pointer;
-}
-.model-trigger { min-width: min(164px, 100%); border-color: #dce1d8; background: #f9faf7; }
-.model-trigger:not(:disabled):hover, .model-trigger[aria-expanded="true"] { background: #edf2e8; border-color: #c5d5ba; }
-.model-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
-.model-trigger:disabled { cursor: default; opacity: .65; }
-.model-trigger svg, .model-options svg { flex-shrink: 0; }
-.model-trigger:focus-visible, .model-options button:focus-visible { outline: 2px solid #8eac6c; outline-offset: 1px; }
-.model-options {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 2;
-  width: max(100%, 182px); padding: 4px; border: 1px solid #dce1d8; border-radius: 10px;
-  background: #f9faf7; box-shadow: 0 10px 26px rgba(33, 46, 38, .13);
-}
-.model-options button { min-height: 38px; background: transparent; overflow-wrap: anywhere; }
-.model-options button:hover { background: #edf2e8; }
-.model-options button[aria-pressed="true"] { border-color: #c5d5ba; background: #e4efd9; color: #304829; }
-
 .video-card { display: flex; gap: 11px; padding: 10px; margin-top: 15px; background: #f5f7f2; border-radius: 10px; }
 .video-card img { width: 76px; height: 50px; object-fit: cover; border-radius: 6px; background: #dce2d8; }
 .video-card > div { min-width: 0; }

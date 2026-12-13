@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { createPoster, getArtifact, getHealth, getMetadata, getTranscript, saveArtifactImage } from "./api";
 import { Poster } from "./Poster";
-import { ModelPicker } from "./ModelPicker";
 import { PosterHistory } from "./PosterHistory";
 import type {
   ArtifactSummary,
@@ -47,27 +46,14 @@ const themes: { id: PosterTheme; name: string }[] = [
 ];
 
 const themePreferenceKey = "yt2poster:preferred-theme";
-const modelPreferenceKey = "yt2poster:preferred-model";
-
-function readPreference(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function savePreference(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Keep the selection for this session when browser storage is unavailable.
-  }
-}
 
 function readPreferredTheme(): PosterTheme {
-  const saved = readPreference(themePreferenceKey);
-  return themes.find(({ id }) => id === saved)?.id ?? "tech";
+  try {
+    const saved = window.localStorage.getItem(themePreferenceKey);
+    return themes.find(({ id }) => id === saved)?.id ?? "tech";
+  } catch {
+    return "tech";
+  }
 }
 
 interface CurrentPoster {
@@ -113,7 +99,6 @@ function App() {
   const [theme, setTheme] = useState(preferredTheme);
   const [phase, setPhase] = useState<Phase>("idle");
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [preferredModel, setPreferredModel] = useState(() => readPreference(modelPreferenceKey));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -123,8 +108,6 @@ function App() {
   const content = currentPoster?.content;
   const archive = currentPoster?.archive;
   const busy = phase !== "idle";
-  const models = health?.available_models ?? (health ? [health.model] : []);
-  const selectedModel = preferredModel && models.includes(preferredModel) ? preferredModel : undefined;
   const isCurrentVideo = currentPoster && metadata?.video_id === currentPoster.video.video_id;
 
   useEffect(() => {
@@ -157,12 +140,11 @@ function App() {
   function chooseTheme(nextTheme: PosterTheme) {
     setTheme(nextTheme);
     setPreferredTheme(nextTheme);
-    savePreference(themePreferenceKey, nextTheme);
-  }
-
-  function chooseModel(model: string) {
-    setPreferredModel(model);
-    savePreference(modelPreferenceKey, model);
+    try {
+      window.localStorage.setItem(themePreferenceKey, nextTheme);
+    } catch {
+      // Keep the selection for this session when browser storage is unavailable.
+    }
   }
 
   async function handleGenerate() {
@@ -183,7 +165,7 @@ function App() {
       const { text } = await getTranscript(url.trim());
 
       setPhase("analyzing");
-      const result = await createPoster(video, text, style, language, preferredTheme, selectedModel);
+      const result = await createPoster(video, text, style, language, preferredTheme);
       const saved = result.artifact;
       setCurrentPoster({ video, content: result.content, model: result.model,
         archive: saved ? { id: saved.id, theme: preferredTheme } : undefined });
@@ -275,10 +257,11 @@ function App() {
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
           <a href="https://go.liquora.ai/tp/">TP Financial</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.15</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.16</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
-          {health === null ? "正在连接服务" : health.ai_configured ? "AI 已连接" : "AI 等待配置"}
+          {health === null ? "正在连接服务" : !health.ai_configured ? "AI 等待配置"
+            : health.model === "deepseek-v4.1-flash" ? "DeepSeek V4.1 Flash" : health.model}
         </div>
       </header>
 
@@ -335,15 +318,6 @@ function App() {
                 </button>
               </div>
             </div>
-
-            {health && (
-              <ModelPicker
-                models={models}
-                value={selectedModel ?? health.model}
-                onChange={chooseModel}
-                disabled={busy || opening || !health.ai_configured}
-              />
-            )}
 
             {metadata && (
               <div className="video-card">

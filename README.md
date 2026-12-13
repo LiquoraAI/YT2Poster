@@ -1,10 +1,10 @@
-# YT2Poster 2.0.15
+# YT2Poster 2.0.16
 
 [**在线试用 YT2Poster ↗**](https://go.liquora.ai/yt/)　·　[反馈问题](https://github.com/LiquoraAI/YT2Poster/issues/new)
 
 欢迎用一段你有权处理、带字幕的 YouTube 视频试试。选择「社媒故事」或「技术笔记」，预览后可以换主题并导出 PNG。字幕会发送至阿里云百炼，请勿提交敏感内容。
 
-将 YouTube 视频转化为可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
+将 YouTube 视频转化为可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，使用 **DeepSeek V4.1 Flash**。
 
 ![YT2Poster 2.0.11 在线编辑器，左侧选择语言和风格，右侧预览海报](docs/screenshots/editor.png)
 
@@ -21,11 +21,10 @@
 - 支持 watch、youtu.be、Shorts、Embed 和 Live 链接
 - 自动读取标题、频道、封面与发布日期，海报按北京时间显示到日
 - 自动获取视频字幕并选择可用的语言和字幕轨道
-- 生成时可选 Qwen3.8 Flash 或 DeepSeek V4.1 Flash，两者均通过百炼 Token Plan 调用
 - 长字幕分段提炼后汇总，不静默截断
 - 社媒故事与技术笔记均按视频顺序重述独立故事或话题，中文摘要约 55–70 字，正文每段通常为 120–145 字
 - 社媒故事从字幕中的具体场景、动作和反差切入，用自然的语言重述视频内容
-- Qwen 3.8 Flash 结构化 JSON 输出
+- DeepSeek V4.1 Flash 结构化 JSON 输出
 - 中文或英文输出，支持复制海报文案
 - 科技蓝、草本绿、皮革棕和云缎灰四套 Liquora Chatbot 色系，2 倍分辨率 PNG 导出
 - 历史海报按浏览器暂存 7 天，支持重新打开和下载，可将内容和 PNG 保存到火山引擎 TOS
@@ -40,7 +39,7 @@ server/
   config.py               服务端环境配置
   models.py               Pydantic 请求与响应模型
   services/youtube.py     视频信息、字幕与封面
-  services/ai.py          长文本处理与 Qwen 结构化生成
+  services/ai.py          长文本处理与 DeepSeek 结构化生成
 web/
   src/                    React + TypeScript 单页应用
   vite.config.ts          /yt/ 基础路径与开发代理
@@ -91,7 +90,6 @@ npm run dev
 | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | 无 | 阿里云百炼 Token Plan 密钥，必填 |
 | `DASHSCOPE_BASE_URL` | 北京 Token Plan OpenAI 兼容端点 | 模型接口 |
-| `DASHSCOPE_MODEL` | `qwen3.8-flash` | 未手动选择时使用的默认模型 |
 | `YOUTUBE_API_KEY` | 空 | 可选，优先通过 YouTube Data API 获取发布日期 |
 | `ARTIFACT_STORAGE` | `local` | 历史存储后端，可用 `local` 或 `tos` |
 | `ARTIFACT_LOCAL_DIR` | 项目内 `.artifacts` | 本地暂存目录 |
