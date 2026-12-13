@@ -1,6 +1,20 @@
 # YT2Poster 2.0.11
 
+[**在线试用 YT2Poster ↗**](https://go.liquora.ai/yt/)　·　[反馈问题](https://github.com/LiquoraAI/YT2Poster/issues/new)
+
+欢迎用一段你有权处理、带字幕的 YouTube 视频试试。选择「社媒故事」或「技术笔记」，预览后可以换主题并导出 PNG。字幕会发送至阿里云百炼，请勿提交敏感内容。
+
 将 YouTube 视频转化为可分享的内容海报。基于 FastAPI、React、TypeScript 和阿里云百炼 Token Plan，默认使用 **Qwen 3.8 Flash**。
+
+![YT2Poster 2.0.11 在线编辑器，左侧选择语言和风格，右侧预览海报](docs/screenshots/editor.png)
+
+## 海报样例
+
+同一段演示文案，分别套用科技蓝和草本绿主题。截图使用线上 2.0.11 的界面和示例数据，视频地址为占位符。
+
+| 科技蓝 | 草本绿 |
+| :---: | :---: |
+| ![科技蓝主题，深色背景与蓝色编号](docs/screenshots/tech.png) | ![草本绿主题，浅色背景与绿色编号](docs/screenshots/botanical.png) |
 
 ## 功能
 
