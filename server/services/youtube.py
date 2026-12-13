@@ -9,6 +9,7 @@ from youtube_transcript_api import NoTranscriptFound, TranscriptsDisabled, YouTu
 
 from server.errors import ServiceError
 from server.models import TranscriptResult, VideoMetadata
+from server.services.transcript_cache import TranscriptCache
 
 logger = logging.getLogger(__name__)
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
@@ -137,8 +138,28 @@ async def get_video_metadata(
     )
 
 
-def get_transcript(video_url: str, max_characters: int) -> TranscriptResult:
+def _check_transcript_length(character_count: int, max_characters: int) -> None:
+    if character_count > max_characters:
+        raise ServiceError(
+            413,
+            "TRANSCRIPT_TOO_LONG",
+            f"字幕超过 {max_characters:,} 字符，请换一个较短的视频。",
+        )
+
+
+def get_transcript(
+    video_url: str, max_characters: int, cache: TranscriptCache | None = None,
+) -> TranscriptResult:
     video_id = extract_video_id(video_url)
+    if cache is None:
+        return _fetch_transcript(video_id, max_characters)
+
+    result = cache.get_or_fetch(video_id, lambda: _fetch_transcript(video_id, max_characters))
+    _check_transcript_length(result.character_count, max_characters)
+    return result
+
+
+def _fetch_transcript(video_id: str, max_characters: int) -> TranscriptResult:
     try:
         transcript_list = YouTubeTranscriptApi().list(video_id)
         transcripts = list(transcript_list)
@@ -158,12 +179,7 @@ def get_transcript(video_url: str, max_characters: int) -> TranscriptResult:
         text = re.sub(r"\s+", " ", " ".join(item.text for item in snippets)).strip()
         if not text:
             raise ServiceError(404, "EMPTY_TRANSCRIPT", "视频字幕为空，请换一个有字幕的视频。")
-        if len(text) > max_characters:
-            raise ServiceError(
-                413,
-                "TRANSCRIPT_TOO_LONG",
-                f"字幕超过 {max_characters:,} 字符，请换一个较短的视频。",
-            )
+        _check_transcript_length(len(text), max_characters)
         return TranscriptResult(
             video_id=video_id,
             text=text,
@@ -181,7 +197,6 @@ def get_transcript(video_url: str, max_characters: int) -> TranscriptResult:
         ) from exc
     except Exception as exc:
         error_name = type(exc).__name__
-        logger.info("YouTube transcript request failed: %s", error_name)
         if error_name in {"RequestBlocked", "IpBlocked"}:
             message = "YouTube 暂时限制了当前服务器的字幕请求，请稍后重试。"
             code = "TRANSCRIPT_REQUEST_BLOCKED"
@@ -191,6 +206,10 @@ def get_transcript(video_url: str, max_characters: int) -> TranscriptResult:
         else:
             message = "字幕获取失败，请稍后重试。"
             code = "TRANSCRIPT_UNAVAILABLE"
+        logger.warning(
+            "YouTube transcript request failed: code=%s exception=%s video_id=%s",
+            code, error_name, video_id,
+        )
         raise ServiceError(502, code, message) from exc
 
 

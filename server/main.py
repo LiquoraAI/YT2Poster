@@ -16,12 +16,14 @@ from server.errors import ServiceError
 from server.models import HealthResponse, PosterResult, SummaryRequest, TranscriptResult, VideoMetadata
 from server.services.ai import generate_poster
 from server.services.artifacts import ArtifactStore
+from server.services.transcript_cache import TranscriptCache
 from server.services.youtube import get_thumbnail, get_transcript, get_video_metadata
 
 settings = get_settings()
+transcript_cache = TranscriptCache(settings.transcript_cache_dir)
 logger = logging.getLogger(__name__)
 DIST_DIR = ROOT_DIR / "web" / "dist"
-VERSION = "2.0.11"
+VERSION = "2.0.12"
 
 
 async def prune_local_artifacts(store: ArtifactStore) -> None:
@@ -115,7 +117,7 @@ async def video_metadata(request: Request, url: str = Query(min_length=5, max_le
 
 @app.get("/api/v1/videos/transcript", response_model=TranscriptResult, tags=["video"])
 async def video_transcript(url: str = Query(min_length=5, max_length=2000)) -> TranscriptResult:
-    return await asyncio.to_thread(get_transcript, url, settings.max_transcript_chars)
+    return await asyncio.to_thread(get_transcript, url, settings.max_transcript_chars, transcript_cache)
 
 
 @app.get("/api/v1/videos/{video_id}/thumbnail", tags=["video"])

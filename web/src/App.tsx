@@ -255,7 +255,7 @@ function App() {
           <a href="https://go.liquora.ai/">投资大师</a>
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.11</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.12</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
           {health === null ? "正在连接服务" : health.ai_configured ? health.model : "AI 等待配置"}

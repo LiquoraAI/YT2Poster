@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     )
     dashscope_model: str = "qwen3.8-flash"
     youtube_api_key: str = ""
+    transcript_cache_dir: Path = ROOT_DIR / ".transcript-cache"
     artifact_storage: Literal["local", "tos"] = "local"
     artifact_local_dir: Path = ROOT_DIR / ".artifacts"
     tos_endpoint: str = ""

@@ -8,6 +8,8 @@ User=www-data
 Group=www-data
 WorkingDirectory=/opt/yt2poster
 EnvironmentFile=/opt/yt2poster/.env
+StateDirectory=yt2poster
+Environment=TRANSCRIPT_CACHE_DIR=/var/lib/yt2poster/transcripts
 ExecStart=/opt/yt2poster/.venv/bin/uvicorn server.main:app --host 127.0.0.1 --port 8765 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=on-failure
 RestartSec=5

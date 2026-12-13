@@ -3,4 +3,5 @@ uvicorn[standard]>=0.34,<1.0
 httpx>=0.28,<1.0
 pydantic-settings>=2.7,<3.0
 youtube-transcript-api>=1.0.3,<2.0
+filelock>=3.16,<4
 tos>=2.8,<3.0

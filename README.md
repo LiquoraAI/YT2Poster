@@ -1,4 +1,4 @@
-# YT2Poster 2.0.11
+# YT2Poster 2.0.12
 
 [**在线试用 YT2Poster ↗**](https://go.liquora.ai/yt/)　·　[反馈问题](https://github.com/LiquoraAI/YT2Poster/issues/new)
 
@@ -100,6 +100,12 @@ npm run dev
 | `PUBLIC_BASE_PATH` | `/yt` | 前端和 API 公共路径 |
 | `ALLOWED_ORIGINS` | 生产域名与本地 Vite | CORS 来源 |
 | `MAX_TRANSCRIPT_CHARS` | `160000` | 单次最大字幕长度 |
+| `TRANSCRIPT_CACHE_DIR` | 项目内 `.transcript-cache` | 服务端 SQLite 字幕缓存目录，须对运行用户可写 |
+
+字幕缓存按 YouTube 视频 ID 共用，重启后仍有效。只缓存成功的字幕，最多保留最近写入的 512 条。
+使用 systemd 部署时，服务示例使用 `StateDirectory=yt2poster`，缓存位于 `/var/lib/yt2poster/transcripts`。
+YouTube 拦截会以 `TRANSCRIPT_REQUEST_BLOCKED` 记录在服务的警告日志中，可用
+`journalctl -u yt2poster --grep TRANSCRIPT_REQUEST_BLOCKED` 查询。
 
 默认模型端点：
 
