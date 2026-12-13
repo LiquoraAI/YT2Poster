@@ -1,4 +1,4 @@
-# YT2Poster 2.0.16
+# YT2Poster 2.0.17
 
 [**在线试用 YT2Poster ↗**](https://go.liquora.ai/yt/)　·　[反馈问题](https://github.com/LiquoraAI/YT2Poster/issues/new)
 
