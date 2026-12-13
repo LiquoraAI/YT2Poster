@@ -47,14 +47,27 @@ const themes: { id: PosterTheme; name: string }[] = [
 ];
 
 const themePreferenceKey = "yt2poster:preferred-theme";
+const modelPreferenceKey = "yt2poster:preferred-model";
+
+function readPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function savePreference(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Keep the selection for this session when browser storage is unavailable.
+  }
+}
 
 function readPreferredTheme(): PosterTheme {
-  try {
-    const saved = window.localStorage.getItem(themePreferenceKey);
-    return themes.find(({ id }) => id === saved)?.id ?? "tech";
-  } catch {
-    return "tech";
-  }
+  const saved = readPreference(themePreferenceKey);
+  return themes.find(({ id }) => id === saved)?.id ?? "tech";
 }
 
 interface CurrentPoster {
@@ -100,7 +113,7 @@ function App() {
   const [theme, setTheme] = useState(preferredTheme);
   const [phase, setPhase] = useState<Phase>("idle");
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [selectedModel, setSelectedModel] = useState<string>();
+  const [preferredModel, setPreferredModel] = useState(() => readPreference(modelPreferenceKey));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -110,6 +123,8 @@ function App() {
   const content = currentPoster?.content;
   const archive = currentPoster?.archive;
   const busy = phase !== "idle";
+  const models = health?.available_models ?? (health ? [health.model] : []);
+  const selectedModel = preferredModel && models.includes(preferredModel) ? preferredModel : undefined;
   const isCurrentVideo = currentPoster && metadata?.video_id === currentPoster.video.video_id;
 
   useEffect(() => {
@@ -142,11 +157,12 @@ function App() {
   function chooseTheme(nextTheme: PosterTheme) {
     setTheme(nextTheme);
     setPreferredTheme(nextTheme);
-    try {
-      window.localStorage.setItem(themePreferenceKey, nextTheme);
-    } catch {
-      // Keep the selection for this session when browser storage is unavailable.
-    }
+    savePreference(themePreferenceKey, nextTheme);
+  }
+
+  function chooseModel(model: string) {
+    setPreferredModel(model);
+    savePreference(modelPreferenceKey, model);
   }
 
   async function handleGenerate() {
@@ -257,8 +273,9 @@ function App() {
         <nav className="go-app-nav" aria-label="应用导航">
           <a href="https://go.liquora.ai/">投资大师</a>
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
+          <a href="https://go.liquora.ai/tp/">TP Financial</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.14</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.15</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
           {health === null ? "正在连接服务" : health.ai_configured ? "AI 已连接" : "AI 等待配置"}
@@ -321,9 +338,9 @@ function App() {
 
             {health && (
               <ModelPicker
-                models={health.available_models ?? [health.model]}
+                models={models}
                 value={selectedModel ?? health.model}
-                onChange={setSelectedModel}
+                onChange={chooseModel}
                 disabled={busy || opening || !health.ai_configured}
               />
             )}
