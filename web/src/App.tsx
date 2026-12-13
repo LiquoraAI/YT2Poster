@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { createPoster, getArtifact, getHealth, getMetadata, getTranscript, saveArtifactImage } from "./api";
 import { Poster } from "./Poster";
+import { ModelPicker } from "./ModelPicker";
 import { PosterHistory } from "./PosterHistory";
 import type {
   ArtifactSummary,
@@ -36,6 +37,7 @@ const phaseCopy: Record<Exclude<Phase, "idle">, string> = {
   transcript: "正在获取与整理字幕…",
   analyzing: "AI 正在提炼观点与设计内容…",
 };
+
 
 const themes: { id: PosterTheme; name: string }[] = [
   { id: "tech", name: "科技蓝" },
@@ -98,6 +100,7 @@ function App() {
   const [theme, setTheme] = useState(preferredTheme);
   const [phase, setPhase] = useState<Phase>("idle");
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -164,7 +167,7 @@ function App() {
       const { text } = await getTranscript(url.trim());
 
       setPhase("analyzing");
-      const result = await createPoster(video, text, style, language, preferredTheme);
+      const result = await createPoster(video, text, style, language, preferredTheme, selectedModel);
       const saved = result.artifact;
       setCurrentPoster({ video, content: result.content, model: result.model,
         archive: saved ? { id: saved.id, theme: preferredTheme } : undefined });
@@ -255,10 +258,10 @@ function App() {
           <a href="https://go.liquora.ai/">投资大师</a>
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.12</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.14</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
-          {health === null ? "正在连接服务" : health.ai_configured ? health.model : "AI 等待配置"}
+          {health === null ? "正在连接服务" : health.ai_configured ? "AI 已连接" : "AI 等待配置"}
         </div>
       </header>
 
@@ -315,6 +318,15 @@ function App() {
                 </button>
               </div>
             </div>
+
+            {health && (
+              <ModelPicker
+                models={health.available_models ?? [health.model]}
+                value={selectedModel ?? health.model}
+                onChange={setSelectedModel}
+                disabled={busy || opening || !health.ai_configured}
+              />
+            )}
 
             {metadata && (
               <div className="video-card">

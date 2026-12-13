@@ -1,4 +1,4 @@
-# YT2Poster 2.0.12
+# YT2Poster 2.0.14
 
 [**在线试用 YT2Poster ↗**](https://go.liquora.ai/yt/)　·　[反馈问题](https://github.com/LiquoraAI/YT2Poster/issues/new)
 
@@ -21,6 +21,7 @@
 - 支持 watch、youtu.be、Shorts、Embed 和 Live 链接
 - 自动读取标题、频道、封面与发布日期，海报按北京时间显示到日
 - 自动获取视频字幕并选择可用的语言和字幕轨道
+- 生成时可选 Qwen3.8 Flash 或 DeepSeek V4.1 Flash，两者均通过百炼 Token Plan 调用
 - 长字幕分段提炼后汇总，不静默截断
 - 社媒故事与技术笔记均按视频顺序重述独立故事或话题，中文摘要约 55–70 字，正文每段通常为 120–145 字
 - 社媒故事从字幕中的具体场景、动作和反差切入，用自然的语言重述视频内容
@@ -90,7 +91,7 @@ npm run dev
 | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | 无 | 阿里云百炼 Token Plan 密钥，必填 |
 | `DASHSCOPE_BASE_URL` | 北京 Token Plan OpenAI 兼容端点 | 模型接口 |
-| `DASHSCOPE_MODEL` | `qwen3.8-flash` | 生成模型 |
+| `DASHSCOPE_MODEL` | `qwen3.8-flash` | 未手动选择时使用的默认模型 |
 | `YOUTUBE_API_KEY` | 空 | 可选，优先通过 YouTube Data API 获取发布日期 |
 | `ARTIFACT_STORAGE` | `local` | 历史存储后端，可用 `local` 或 `tos` |
 | `ARTIFACT_LOCAL_DIR` | 项目内 `.artifacts` | 本地暂存目录 |

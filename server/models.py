@@ -44,6 +44,7 @@ class SummaryRequest(BaseModel):
     style: SummaryStyle = "social"
     language: OutputLanguage = "zh"
     theme: PosterTheme = "tech"
+    model: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class UsageStats(BaseModel):
@@ -90,3 +91,4 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     ai_configured: bool
     model: str
+    available_models: list[str]

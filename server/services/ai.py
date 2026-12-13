@@ -14,6 +14,7 @@ from server.models import PosterContent, SummaryRequest, SummaryResponse, UsageS
 logger = logging.getLogger(__name__)
 CHUNK_SIZE = 36_000
 POSTER_MAX_TOKENS = 16_000
+PUBLIC_MODELS = ("qwen3.8-flash", "deepseek-v4.1-flash")
 
 SYSTEM_PROMPT = """你是一位严谨的视频主编，擅长把播客、访谈和演讲整理成可分享的内容海报。
 你只能依据用户提供的视频资料写作，不得补充资料中没有的事实、数字、引语或结论。
@@ -50,17 +51,22 @@ def _visible_json(content: str) -> dict[str, Any]:
     return value
 
 
+def available_models(default_model: str) -> list[str]:
+    return list(dict.fromkeys((default_model, *PUBLIC_MODELS)))
+
+
 async def _completion(
     client: httpx.AsyncClient,
     settings: Settings,
     messages: list[dict[str, str]],
     usage: dict[str, int],
     *,
+    model: str,
     json_output: bool,
     max_tokens: int,
 ) -> str:
     payload: dict[str, Any] = {
-        "model": settings.dashscope_model,
+        "model": model,
         "messages": messages,
         "temperature": 0.3,
         "max_tokens": max_tokens,
@@ -125,6 +131,9 @@ async def generate_poster(
     request: SummaryRequest,
     settings: Settings,
 ) -> SummaryResponse:
+    model = request.model or settings.dashscope_model
+    if model not in available_models(settings.dashscope_model):
+        raise ServiceError(422, "AI_MODEL_UNSUPPORTED", "请选择列表中可用的生成模型。")
     if not settings.dashscope_api_key:
         raise ServiceError(
             503,
@@ -157,6 +166,7 @@ async def generate_poster(
                     settings,
                     [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
                     usage,
+                    model=model,
                     json_output=False,
                     max_tokens=5500,
                 )
@@ -196,6 +206,7 @@ JSON 结构示例：{json.dumps(schema_example, ensure_ascii=False)}
         settings,
         [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": final_prompt}],
         usage,
+        model=model,
         json_output=True,
         max_tokens=POSTER_MAX_TOKENS,
     )
@@ -213,6 +224,7 @@ JSON 结构示例：{json.dumps(schema_example, ensure_ascii=False)}
             settings,
             [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": repair_prompt}],
             usage,
+            model=model,
             json_output=True,
             max_tokens=POSTER_MAX_TOKENS,
         )
@@ -227,6 +239,6 @@ JSON 结构示例：{json.dumps(schema_example, ensure_ascii=False)}
 
     return SummaryResponse(
         content=poster,
-        model=settings.dashscope_model,
+        model=model,
         usage=UsageStats(**usage),
     )
