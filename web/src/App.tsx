@@ -162,7 +162,11 @@ function App() {
       if (video.warnings.length) setNotice(video.warnings.join(" "));
 
       setPhase("transcript");
-      const { text } = await getTranscript(url.trim());
+      const { text, character_count, original_character_count } = await getTranscript(url.trim());
+      const excerpt = original_character_count
+        ? `字幕共 ${original_character_count.toLocaleString()} 个字符，海报仅使用前 ${character_count.toLocaleString()} 个字符。`
+        : "";
+      if (excerpt) setNotice([...video.warnings, excerpt].join(" "));
 
       setPhase("analyzing");
       const result = await createPoster(video, text, style, language, preferredTheme);
@@ -174,7 +178,7 @@ function App() {
         setLatestArtifact(saved);
         setPendingImage(saved.id);
       }
-      setNotice(saved ? "海报已生成。" : "海报已生成。暂存服务不可用，可以先导出 PNG。");
+      setNotice("海报已生成。" + excerpt + (saved ? "" : "暂存服务不可用，可以先导出 PNG。"));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "生成失败，请稍后重试。");
     } finally {
@@ -257,7 +261,7 @@ function App() {
           <a href={import.meta.env.BASE_URL} aria-current="page">YouTube 笔记</a>
           <a href="https://go.liquora.ai/tp/">TP Financial</a>
         </nav>
-        <div className="header-product">YT2POSTER <span>2.0.17</span></div>
+        <div className="header-product">YT2POSTER <span>2.0.20</span></div>
         <div className={`ai-status ${health?.ai_configured ? "online" : ""}`}>
           <span className="status-dot" />
           {health === null ? "正在连接服务" : !health.ai_configured ? "AI 等待配置"

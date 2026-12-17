@@ -23,7 +23,7 @@ settings = get_settings()
 transcript_cache = TranscriptCache(settings.transcript_cache_dir)
 logger = logging.getLogger(__name__)
 DIST_DIR = ROOT_DIR / "web" / "dist"
-VERSION = "2.0.17"
+VERSION = "2.0.20"
 
 
 async def prune_local_artifacts(store: ArtifactStore) -> None:

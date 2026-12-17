@@ -1,4 +1,4 @@
-YT2Poster 2.0.17 使用说明
+YT2Poster 2.0.20 使用说明
 ====================
 
 1. 复制 .env.example 为 .env。

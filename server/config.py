@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import PositiveInt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -30,7 +31,7 @@ class Settings(BaseSettings):
 
     request_timeout_seconds: float = 30.0
     ai_timeout_seconds: float = 180.0
-    max_transcript_chars: int = 160_000
+    max_transcript_chars: PositiveInt = 160_000
 
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",

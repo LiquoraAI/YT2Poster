@@ -138,28 +138,25 @@ async def get_video_metadata(
     )
 
 
-def _check_transcript_length(character_count: int, max_characters: int) -> None:
-    if character_count > max_characters:
-        raise ServiceError(
-            413,
-            "TRANSCRIPT_TOO_LONG",
-            f"字幕超过 {max_characters:,} 字符，请换一个较短的视频。",
-        )
-
-
 def get_transcript(
     video_url: str, max_characters: int, cache: TranscriptCache | None = None,
 ) -> TranscriptResult:
     video_id = extract_video_id(video_url)
+    # Cache the full transcript so later requests can use a different limit.
     if cache is None:
-        return _fetch_transcript(video_id, max_characters)
+        result = _fetch_transcript(video_id)
+    else:
+        result = cache.get_or_fetch(video_id, lambda: _fetch_transcript(video_id))
+    if len(result.text) <= max_characters:
+        return result
+    return result.model_copy(update={
+        "text": result.text[:max_characters],
+        "character_count": max_characters,
+        "original_character_count": len(result.text),
+    })
 
-    result = cache.get_or_fetch(video_id, lambda: _fetch_transcript(video_id, max_characters))
-    _check_transcript_length(result.character_count, max_characters)
-    return result
 
-
-def _fetch_transcript(video_id: str, max_characters: int) -> TranscriptResult:
+def _fetch_transcript(video_id: str) -> TranscriptResult:
     try:
         transcript_list = YouTubeTranscriptApi().list(video_id)
         transcripts = list(transcript_list)
@@ -179,7 +176,6 @@ def _fetch_transcript(video_id: str, max_characters: int) -> TranscriptResult:
         text = re.sub(r"\s+", " ", " ".join(item.text for item in snippets)).strip()
         if not text:
             raise ServiceError(404, "EMPTY_TRANSCRIPT", "视频字幕为空，请换一个有字幕的视频。")
-        _check_transcript_length(len(text), max_characters)
         return TranscriptResult(
             video_id=video_id,
             text=text,

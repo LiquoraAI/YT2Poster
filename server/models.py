@@ -25,6 +25,7 @@ class TranscriptResult(BaseModel):
     language_code: str
     is_generated: bool
     character_count: int
+    original_character_count: int | None = None
 
 
 class PosterSection(BaseModel):
@@ -40,7 +41,7 @@ class PosterContent(BaseModel):
 
 class SummaryRequest(BaseModel):
     video: VideoMetadata
-    transcript: str = Field(min_length=1, max_length=500_000)
+    transcript: str = Field(min_length=1)
     style: SummaryStyle = "social"
     language: OutputLanguage = "zh"
     theme: PosterTheme = "tech"

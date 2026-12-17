@@ -18,6 +18,7 @@ export interface TranscriptResult {
   language_code: string;
   is_generated: boolean;
   character_count: number;
+  original_character_count?: number | null;
 }
 
 export interface PosterSection {
